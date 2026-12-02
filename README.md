@@ -82,6 +82,19 @@ Modern legal systems face an unprecedented crisis of trust in electronic evidenc
 
 ---
 
+## 🔄 End-to-End Operational Workflow
+
+1. **Role Authentication (`PIN: 1001 / 2002 / 3003`)**: Operators switch clearance personas via the top-right Role Gatekeeper.
+2. **Capture or Batch Ingest (`[03] Ingestion & WORM Lock`)**:
+   * **On-Spot Crime Scene Shutter**: Captures live camera frames with device GPS coordinates (latitude, longitude, elevation) and binds a **Google Maps Satellite & Pinpoint** URL.
+   * **Batch Intake Pipeline**: Streams files with **in-browser WebCrypto SHA-256** pre-hashing and pre-ingestion pHash derivative screening.
+3. **Dual-Layer Sealing**: FastAPI's `HashingStream` verifies the client digest in transit, seals the object in **MinIO WORM (SEC Rule 17a-4 COMPLIANCE, 365-day lock)**, and anchors the 32-byte digest onto **MST Mainnet** (`EvidenceTracker.sol`).
+4. **Async Multi-Modal AI Indexing**: Background workers (`evidence_processor.py`) compute 64-bit DCT pHashes, 512-dim CLIP embeddings (`pgvector`), EXIF hardware telemetry, and `faster-whisper` word-level audio transcripts.
+5. **Discovery & Forensic Inspection (`[01] Repository & AI Search` & `[02] Case Portfolio`)**: Filter by case, run natural-language semantic search, inspect Crime Spot pins on Google Maps, scrub audio word-by-word, or launch the **ELA & Red Tamper Mask** viewer.
+6. **Public Verification & Courtroom Proof (`[04] Verification Dropzone`)**: Anyone can drop a disputed file to detect tampering via SHA-256 + pHash + OpenCV `[ALTERED]` bounding boxes + PDF clause diffing, execute on-chain custody handoffs, or export a **Section 65B / BSA § 63 PDF Certificate** with a live MSTScan QR code.
+
+---
+
 ## ✨ Key Features & Technical Innovations
 
 ### 1. 🔴 Direct Red Tamper Localization & Bounding Boxes
@@ -218,18 +231,23 @@ npm run dev
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/v1/evidence/upload` | Ingests file with WebCrypto verification, MinIO WORM lock & MST Chain anchor |
-| `POST` | `/api/v1/evidence/batch-upload` | Concurrent multipart ingestion pipeline with pre-screening |
-| `POST` | `/api/v1/evidence/shutter-capture` | On-spot optical shutter capture with live GPS geolocating & Google Maps linking |
-| `POST` | `/api/v1/evidence/diff-documents` | PDF legal clause differential analysis identifying inserted/deleted text |
-| `POST` | `/api/v1/evidence/verify` | Multi-modal forensic evaluation (SHA-256 + pHash + OpenCV red localization + ELA) |
+| `POST` | `/api/v1/evidence/upload` | Ingests single, batch, or on-spot GPS shutter captures with WebCrypto verification, MinIO WORM lock & MST Chain anchor |
+| `POST` | `/api/v1/evidence/verify` | Multi-modal forensic evaluation (SHA-256 + pHash + OpenCV red localization + ELA + PDF text diff) |
 | `GET` | `/api/v1/evidence/list` | Paginated evidence vault listing with case, geotag, and tamper filters |
-| `GET` | `/api/v1/evidence/{id}/detail` | Full forensic dossier, EXIF metadata, custody history, and transcript metadata |
-| `POST` | `/api/v1/evidence/{id}/transfer-custody` | Statutory custody handoff with on-chain MST smart contract settlement |
-| `GET` | `/api/v1/evidence/{id}/certificate` | Downloads Section 65B / BSA § 63 court PDF dossier with dynamic QR code |
-| `POST` | `/api/v1/evidence/search-semantic` | CLIP ViT vector similarity search powered by `pgvector` |
-| `GET` | `/api/v1/blockchain/status` | Real-time MST Blockchain connectivity, Chain ID, block height, and MSTScan URL |
+| `GET` | `/api/v1/evidence/{evidence_id}/detail` | Full forensic dossier, EXIF metadata, custody history, and transcript metadata |
+| `POST` | `/api/v1/evidence/{evidence_id}/custody` | Statutory custody handoff with on-chain MST smart contract settlement |
+| `GET` | `/api/v1/evidence/{evidence_id}/certificate` | Downloads Section 65B / BSA § 63 court PDF dossier with dynamic QR code |
+| `GET` | `/api/v1/evidence/{evidence_id}/share-url` | Generates time-limited presigned vault access URL |
 | `GET` | `/api/v1/evidence/export-csv` | Global cryptographic ledger audit export (restricted to Auditor PIN `3003`) |
+| `POST` | `/api/v1/search/semantic` | CLIP ViT vector similarity search powered by `pgvector` |
+| `GET` | `/api/v1/forensics/{evidence_id}/ela-heatmap` | On-the-fly Error Level Analysis heatmap & red anomaly mask |
+| `GET` | `/api/v1/forensics/{evidence_id}/transcript` | Word-level `faster-whisper` audio/video transcript with millisecond timestamps |
+| `GET` | `/api/v1/forensics/{evidence_id}/exif` | Hardware camera telemetry, GPS pinpoint & software tamper indicators |
+| `GET` | `/api/v1/forensics/geo-points` | Aggregated crime-scene geotagged coordinates for map plotting |
+| `GET` | `/api/v1/stats/dashboard` | Real-time vault, tamper, and AI indexing KPI metrics |
+| `GET` | `/api/v1/stats/cases` | Case portfolio aggregation and per-case asset breakdown |
+| `GET` | `/api/v1/blockchain/status` | Real-time MST Blockchain connectivity, Chain ID, block height, and MSTScan URL |
+| `GET` | `/health` | Service health check |
 
 ---
 
