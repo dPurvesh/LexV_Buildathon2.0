@@ -170,14 +170,11 @@ CREATE TABLE evidence_ai_index (
 ## 5. API Endpoints Catalog
 
 ### Evidence Management (`/api/v1/evidence`)
-- `POST /shutter-capture`: Native optical camera capture with live GPS geolocating, Google Maps linking, and immediate on-chain WORM minting.
-- `POST /diff-documents`: PDF legal clause differential analysis identifying inserted/deleted text between two document revisions.
-- `POST /upload`: Multipart upload with client SHA-256 verification, pre-ingestion derivative screening, MinIO WORM storage, MST Blockchain anchoring, and DB entry.
-- `POST /verify`: Deep multi-modal verification supporting binary file upload or SHA-256 JSON body. Executes exact cryptographic matching, perceptual hash comparison (pHash Hamming distance $\le 15$), Error Level Analysis (ELA) heatmap generation, direct visual pixel diffing (`diff_heatmap_b64`), direct red tamper highlight overlay with OpenCV bounding boxes (`red_overlay_b64`), tamper coordinates (`tamper_boxes`), altered pixel area ratio (`changed_pixels_ratio`), PDF text diffing (`difflib`), and detection of registered records flagged as tampered.
-- `GET /list`: Paginated evidence listing with search filter, case filter, and tamper indicators.
-- `GET /{evidence_id}/detail`: Complete evidentiary record including on-chain transaction hash and perceptual hash.
-- `POST /{evidence_id}/custody`: Executes a legal custody transfer, recording a new custody event and optional blockchain transition.
-- `GET /{evidence_id}/custody`: Returns the chronological chain of custody timeline for an evidence item.
+- `POST /upload`: Multipart upload (single, batch, or on-spot optical shutter capture with live GPS geolocating & Google Maps linking) with client SHA-256 verification, pre-ingestion derivative screening, MinIO WORM storage, MST Blockchain anchoring, and DB entry.
+- `POST /verify`: Deep multi-modal verification supporting binary file upload or SHA-256 JSON body. Executes exact cryptographic matching, perceptual hash comparison (pHash Hamming distance $\le 15$), Error Level Analysis (ELA) heatmap generation, direct visual pixel diffing (`diff_heatmap_b64`), direct red tamper highlight overlay with OpenCV bounding boxes (`red_overlay_b64`), tamper coordinates (`tamper_boxes`), altered pixel area ratio (`changed_pixels_ratio`), PDF legal clause text diffing (`difflib` inserted/deleted highlights), and detection of registered records flagged as tampered.
+- `GET /list`: Paginated evidence listing with search filter, case filter, geotag filter, and tamper indicators.
+- `GET /{evidence_id}/detail`: Complete evidentiary record including on-chain transaction hash, perceptual hash, EXIF telemetry, and chronological chain-of-custody history.
+- `POST /{evidence_id}/custody`: Executes a legal custody transfer, recording a new custody event and on-chain MST smart contract transition.
 - `GET /export-csv`: Streams a cryptographic audit CSV report of all registered evidence items in the global ledger.
 - `GET /{evidence_id}/share-url`: Generates a time-limited, expiring presigned URL (15–30 min) to view or download raw evidence.
 - `GET /{evidence_id}/certificate`: Streams a Court Dossier Section 65B Certificate as a generated PDF with embedded QR code.
@@ -185,6 +182,8 @@ CREATE TABLE evidence_ai_index (
 ### Forensic Analysis (`/api/v1/forensics`)
 - `GET /{evidence_id}/ela-heatmap`: Generates an on-the-fly Error Level Analysis (ELA) compression heatmap and direct red anomaly mask with OpenCV bounding boxes (`red_overlay_b64`, `tamper_boxes`, `heatmap_b64`, `tamper_score`, `phash`).
 - `GET /{evidence_id}/transcript`: Returns the complete audio transcription with word-by-word timestamp markers.
+- `GET /{evidence_id}/exif`: Extracts camera hardware telemetry, GPS coordinates with Google Maps Satellite pinpoint URL, and EXIF stripping/editing software tamper indicators.
+- `GET /geo-points`: Returns all geotagged crime-scene evidence coordinates for interactive map visualization.
 
 ### Search Engine (`/api/v1/search`)
 - `POST /semantic`: Hybrid search executing both SQL keyword matching (`ILIKE`) and cosine distance vector search (`1 - (clip_embedding <=> query_vec)`).
@@ -259,7 +258,7 @@ Adheres to international guidelines for digital evidence collection and preserva
 
 ---
 
-## 10. Cloud Production Deployment & Live Verified Infrastructure
+## 9. Cloud Production Deployment & Live Verified Infrastructure
 
 | Component | Target Platform | Live Endpoint / Contract |
 | :--- | :--- | :--- |
