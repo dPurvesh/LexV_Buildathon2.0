@@ -38,6 +38,7 @@ export default function LiveCrimeShutter({
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraPopup, setCameraPopup] = useState<string | null>(null);
+  const [showMapModal, setShowMapModal] = useState(false);
 
   const [gpsCoords, setGpsCoords] = useState<GpsState>({
     lat: 18.520417,
@@ -310,6 +311,89 @@ export default function LiveCrimeShutter({
 
   return (
     <div className="live-shutter-panel">
+      {/* Crime Scene GPS Map Modal (avoids external Google Maps SPA white-screen on restricted Chrome profiles) */}
+      {showMapModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(15, 23, 42, 0.7)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            style={{
+              background: 'var(--bg-card, #ffffff)',
+              border: '1px solid var(--border, #e2e8f0)',
+              borderRadius: 'var(--radius-lg, 14px)',
+              maxWidth: '720px',
+              width: '100%',
+              overflow: 'hidden',
+              boxShadow: '0 24px 48px rgba(0,0,0,0.3)',
+            }}
+          >
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border, #e2e8f0)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <MapPin size={18} color="var(--primary, #2563eb)" />
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-heading, #0f172a)' }}>
+                    Live Crime Scene GPS Pinpoint
+                  </div>
+                  <div style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted, #475569)' }}>
+                    {gpsCoords.lat.toFixed(6)}° N, {gpsCoords.lon.toFixed(6)}° E • Accuracy ±{gpsCoords.accuracy}m
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${gpsCoords.lat}&mlon=${gpsCoords.lon}#map=17/${gpsCoords.lat}/${gpsCoords.lon}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="button button-secondary"
+                  style={{ fontSize: '12px', padding: '6px 12px' }}
+                >
+                  OpenStreetMap ↗
+                </a>
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="button button-secondary"
+                  style={{ fontSize: '12px', padding: '6px 12px' }}
+                >
+                  Google Maps ↗
+                </a>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  style={{ fontSize: '12px', padding: '6px 12px' }}
+                  onClick={() => setShowMapModal(false)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <div style={{ width: '100%', height: '380px', background: '#f1f5f9' }}>
+              <iframe
+                title="Crime Scene GPS Map"
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                src={`https://maps.google.com/maps?q=${gpsCoords.lat},${gpsCoords.lon}&z=17&output=embed`}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Rear Camera Unavailable Popup Modal */}
       {cameraPopup && (
         <div
@@ -403,16 +487,26 @@ export default function LiveCrimeShutter({
             <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.04em', color: 'var(--green-badge-text)', textTransform: 'uppercase' }}>
               {gpsStatus === 'locked' ? 'GPS SATELLITE FIX LOCKED' : 'CRIME SPOT GPS LOCKED'}
             </div>
-            <a
-              href={googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Verify crime scene coordinates on Google Maps Satellite"
-              style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}
+            <button
+              type="button"
+              onClick={() => setShowMapModal(true)}
+              title="Verify crime scene coordinates on interactive map"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                fontSize: '11px',
+                color: 'var(--primary)',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
             >
-              <span>{gpsCoords.lat.toFixed(6)}° N, {gpsCoords.lon.toFixed(6)}° E (Google Maps ↗)</span>
+              <span>{gpsCoords.lat.toFixed(6)}° N, {gpsCoords.lon.toFixed(6)}° E (View Map ↗)</span>
               <ExternalLink size={10} />
-            </a>
+            </button>
           </div>
           <button
             type="button"
@@ -626,18 +720,17 @@ export default function LiveCrimeShutter({
             />
           </label>
 
-          {/* Direct Google Maps Pin Quick Link */}
-          <a
-            href={googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          {/* Direct Crime Scene Pin Modal Trigger */}
+          <button
+            type="button"
+            onClick={() => setShowMapModal(true)}
             className="button button-ghost"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: 'var(--text-heading)' }}
-            title="Verify crime spot coordinates on Google Maps"
+            title="Verify crime spot coordinates on interactive map"
           >
             <MapPin size={14} color="var(--primary)" />
             <span>View Crime Scene Pin ↗</span>
-          </a>
+          </button>
         </div>
 
         {busy && (
