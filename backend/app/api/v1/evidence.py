@@ -394,13 +394,13 @@ async def upload_evidence(
         is_on_spot_capture=is_on_spot_capture,
         exif_data=initial_exif,
     )
-    if is_tampered:
-        publish_tamper_event(
-            case_number=case_number,
-            title=title,
-            sha256_hash=server_hash,
-            tamper_score=tamper_score,
-        )
+    publish_tamper_event(
+        case_number=case_number,
+        title=title,
+        sha256_hash=server_hash,
+        tamper_score=tamper_score,
+        event_type="TAMPERED_INGESTION_DETECTED" if is_tampered else "CLEAN_INGESTION_ANCHORED",
+    )
 
     background_tasks.add_task(run_evidence_ai, evidence_id, object_key)
     return {
@@ -887,6 +887,7 @@ async def verify_evidence(request: Request) -> dict[str, Any]:
             sha256_hash=str(result.get("sha256_hash") or ""),
             tamper_score=float(result.get("tamper_score") or 0.0),
             changed_pixels_ratio=float(result.get("changed_pixels_ratio") or 0.0),
+            event_type="TAMPERED_VERIFICATION_DETECTED",
         )
 
     return result

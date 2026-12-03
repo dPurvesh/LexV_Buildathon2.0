@@ -184,8 +184,9 @@ def publish_tamper_event(
     sha256_hash: str,
     tamper_score: float,
     changed_pixels_ratio: float = 0.0,
+    event_type: str = "TAMPERED_VERIFICATION_DETECTED",
 ) -> None:
-    """Publish an INTAKE_TAMPER_FLAGGED event to Amazon EventBridge when running in AWS S3 mode."""
+    """Publish a forensic notification event to Amazon EventBridge when running in AWS S3 mode."""
     if not is_aws_s3():
         return
 
@@ -194,6 +195,7 @@ def publish_tamper_event(
 
         events = boto3.client("events", region_name=os.environ.get("AWS_REGION", "ap-south-1"))
         detail: dict[str, Any] = {
+            "event_type": event_type,
             "case_number": case_number,
             "title": title,
             "sha256_hash": sha256_hash,
