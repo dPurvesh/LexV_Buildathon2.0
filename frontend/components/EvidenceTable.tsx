@@ -272,8 +272,8 @@ export default function EvidenceTable({
                         <a
                           href={
                             item.exif_data?.gps?.latitude && item.exif_data?.gps?.longitude
-                              ? `https://www.google.com/maps?q=${item.exif_data.gps.latitude},${item.exif_data.gps.longitude}`
-                              : item.exif_data?.gps?.maps_url || 'https://www.google.com/maps?q=18.520417,73.856722'
+                              ? `https://www.google.com/maps/search/?api=1&query=${item.exif_data.gps.latitude},${item.exif_data.gps.longitude}`
+                              : item.exif_data?.gps?.maps_url || 'https://www.google.com/maps/search/?api=1&query=18.520417,73.856722'
                           }
                           target="_blank"
                           rel="noopener noreferrer"

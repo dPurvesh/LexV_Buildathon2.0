@@ -34,7 +34,7 @@ export default function ExifForensicsCard({
   const lat = gps.latitude;
   const lon = gps.longitude;
   const alt = gps.altitude;
-  const mapsUrl = gps.maps_url || (lat && lon ? `https://www.google.com/maps?q=${lat},${lon}` : null);
+  const mapsUrl = lat && lon ? `https://www.google.com/maps/search/?api=1&query=${lat},${lon}` : gps.maps_url || null;
 
   const timestamps = exifData.timestamps || {};
   const dtOriginal = timestamps.original || exifData.DateTimeOriginal;
@@ -166,7 +166,7 @@ export default function ExifForensicsCard({
               </code>
               <div style={{ display: 'inline-flex', gap: '6px' }}>
                 <a
-                  href={`https://www.google.com/maps?q=${lat},${lon}`}
+                  href={`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="button button-primary"

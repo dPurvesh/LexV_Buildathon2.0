@@ -37,6 +37,7 @@ export default function LiveCrimeShutter({
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraPopup, setCameraPopup] = useState<string | null>(null);
 
   const [gpsCoords, setGpsCoords] = useState<GpsState>({
     lat: 18.520417,
@@ -85,16 +86,37 @@ export default function LiveCrimeShutter({
     }
   };
 
-  // Start Camera
+  // Start Camera (requires rear camera on mobile; shows popup on PC if rear camera unavailable)
   const startCamera = async () => {
     setCameraError(null);
+    if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraActive(false);
+      const msg = 'Cannot capture picture due to unavailable rear camera.';
+      setCameraError(msg);
+      setCameraPopup(msg);
+      return;
+    }
+
     try {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+      const hasRearLabel = videoInputs.some((d) => /back|rear|environment/i.test(d.label));
+
+      if (!isMobile && !hasRearLabel) {
+        setCameraActive(false);
+        const msg = 'Cannot capture picture due to unavailable rear camera on this PC.';
+        setCameraError(msg);
+        setCameraPopup(msg);
+        return;
+      }
+
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
       }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode: 'environment',
+          facingMode: { exact: 'environment' },
           width: { ideal: 1920 },
           height: { ideal: 1080 },
         },
@@ -105,11 +127,11 @@ export default function LiveCrimeShutter({
         videoRef.current.srcObject = stream;
       }
       setCameraActive(true);
-    } catch (err) {
+    } catch {
       setCameraActive(false);
-      setCameraError(
-        'Direct browser camera stream blocked or unavailable. You can launch Device Camera Shutter below.'
-      );
+      const msg = 'Cannot capture picture due to unavailable rear camera.';
+      setCameraError(msg);
+      setCameraPopup(msg);
     }
   };
 
@@ -134,7 +156,10 @@ export default function LiveCrimeShutter({
   const handleSnapAndAnchor = async () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas) return;
+    if (!video || !canvas || !cameraActive || video.videoWidth === 0) {
+      setCameraPopup('Cannot capture picture due to unavailable rear camera.');
+      return;
+    }
 
     setBusy(true);
     setStatusMessage('Capturing high-resolution forensic frame…');
@@ -208,7 +233,7 @@ export default function LiveCrimeShutter({
         }
 
         const data = await res.json();
-        const googleMapsLink = `https://www.google.com/maps?q=${gpsCoords.lat},${gpsCoords.lon}`;
+        const googleMapsLink = `https://www.google.com/maps/search/?api=1&query=${gpsCoords.lat},${gpsCoords.lon}`;
 
         setAnchorResult({
           id: data.id,
@@ -261,7 +286,7 @@ export default function LiveCrimeShutter({
       }
 
       const data = await res.json();
-      const googleMapsLink = `https://www.google.com/maps?q=${gpsCoords.lat},${gpsCoords.lon}`;
+      const googleMapsLink = `https://www.google.com/maps/search/?api=1&query=${gpsCoords.lat},${gpsCoords.lon}`;
 
       setAnchorResult({
         id: data.id,
@@ -281,10 +306,59 @@ export default function LiveCrimeShutter({
     }
   };
 
-  const googleMapsUrl = `https://www.google.com/maps?q=${gpsCoords.lat},${gpsCoords.lon}`;
+  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${gpsCoords.lat},${gpsCoords.lon}`;
 
   return (
     <div className="live-shutter-panel">
+      {/* Rear Camera Unavailable Popup Modal */}
+      {cameraPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            style={{
+              background: 'var(--bg-card, #ffffff)',
+              border: '1px solid var(--border, #e2e8f0)',
+              borderRadius: 'var(--radius-lg, 14px)',
+              maxWidth: '420px',
+              width: '100%',
+              padding: '24px',
+              boxShadow: '0 20px 45px rgba(0,0,0,0.25)',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ marginBottom: '12px', display: 'inline-flex', padding: '12px', borderRadius: '50%', background: 'rgba(239, 68, 68, 0.12)' }}>
+              <Camera size={28} color="#ef4444" />
+            </div>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '17px', fontWeight: 700, color: 'var(--text-heading, #0f172a)' }}>
+              Rear Camera Unavailable
+            </h3>
+            <p style={{ margin: '0 0 18px 0', fontSize: '13.5px', color: 'var(--text-muted, #475569)', lineHeight: 1.5 }}>
+              {cameraPopup} Please open LEXVAULT on a mobile device with a rear camera or use <strong>Batch Evidence Intake</strong>.
+            </p>
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => setCameraPopup(null)}
+              style={{ width: '100%', justifyContent: 'center', padding: '10px 16px' }}
+            >
+              OK, Got It
+            </button>
+          </div>
+        </div>
+      )}
       {/* Hidden processing canvas */}
       <canvas ref={canvasRef} style={{ display: 'none' }} />
 
