@@ -307,7 +307,7 @@ export default function LiveCrimeShutter({
     }
   };
 
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${gpsCoords.lat},${gpsCoords.lon}`;
+  const googleMapsUrl = `https://maps.google.com/maps?q=${gpsCoords.lat},${gpsCoords.lon}&z=17&output=embed`;
 
   return (
     <div className="live-shutter-panel">
