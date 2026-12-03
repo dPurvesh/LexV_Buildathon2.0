@@ -8,28 +8,18 @@ import cv2
 import numpy as np
 import psycopg
 from fastapi import APIRouter, HTTPException
-from minio import Minio
 from PIL import Image, ImageChops, ImageEnhance
 
 
 from app.services.forensic_service import generate_ela_heatmap_b64
 from app.services.exif_service import extract_exif_metadata
+from app.services.storage_service import download_bytes
 
 router = APIRouter(prefix="/api/v1/forensics", tags=["forensics"])
-BUCKET_NAME = "evidence-vault"
 
 
 def _database_url() -> str:
     return os.environ.get("DATABASE_URL", "")
-
-
-def _minio_client() -> Minio:
-    return Minio(
-        os.environ.get("MINIO_ENDPOINT", "minio:9000"),
-        access_key=os.environ.get("MINIO_ACCESS_KEY", "minio_admin"),
-        secret_key=os.environ.get("MINIO_SECRET_KEY", "minio_secure_password"),
-        secure=False,
-    )
 
 
 def _fetch_evidence(evidence_id: str) -> dict[str, Any]:
@@ -46,12 +36,7 @@ def _fetch_evidence(evidence_id: str) -> dict[str, Any]:
 
 
 def _download_from_minio(object_key: str) -> bytes:
-    response = _minio_client().get_object(BUCKET_NAME, object_key)
-    try:
-        return response.read()
-    finally:
-        response.close()
-        response.release_conn()
+    return download_bytes(object_key)
 
 
 @router.get("/{evidence_id}/ela-heatmap")

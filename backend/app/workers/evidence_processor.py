@@ -6,25 +6,13 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from minio import Minio
 from PIL import Image as PILImage
 from PIL.ExifTags import TAGS, GPSTAGS
 
 from app.services.ai_indexing_service import embed_image, embed_image_frames, embed_text, extract_video_frames, transcribe
 from app.services.forensic_service import analyze_image
 from app.services.exif_service import extract_exif_metadata
-
-
-BUCKET_NAME = "evidence-vault"
-
-
-def _client() -> Minio:
-    return Minio(
-        os.environ.get("MINIO_ENDPOINT", "minio:9000"),
-        access_key=os.environ.get("MINIO_ACCESS_KEY", "minio_admin"),
-        secret_key=os.environ.get("MINIO_SECRET_KEY", "minio_secure_password"),
-        secure=False,
-    )
+from app.services.storage_service import download_to_file
 
 
 def _vector_literal(vector: list[float]) -> str:
@@ -100,14 +88,7 @@ def process_evidence_ai(evidence_id: str, object_key: str) -> None:
     suffix = Path(object_key).suffix or ".bin"
     with tempfile.TemporaryDirectory() as directory:
         media_path = str(Path(directory) / f"source{suffix}")
-        response = _client().get_object(BUCKET_NAME, object_key)
-        try:
-            with open(media_path, "wb") as destination:
-                for chunk in response.stream(1024 * 1024):
-                    destination.write(chunk)
-        finally:
-            response.close()
-            response.release_conn()
+        download_to_file(object_key, media_path)
 
         mime_type = evidence["mime_type"] or ""
         report = None

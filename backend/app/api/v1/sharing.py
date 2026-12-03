@@ -5,27 +5,15 @@ from urllib.parse import quote
 
 import psycopg
 from fastapi import APIRouter, HTTPException, Query
-from minio import Minio
-from minio.error import S3Error
+
+from app.services.storage_service import generate_presigned_url
 
 
 router = APIRouter(prefix="/api/v1/evidence", tags=["sharing"])
-BUCKET_NAME = "evidence-vault"
 
 
 def _database_url() -> str:
     return os.environ.get("DATABASE_URL", "")
-
-
-def _presign_client() -> Minio:
-    endpoint = os.environ.get("MINIO_PUBLIC_ENDPOINT", "localhost:9000")
-    return Minio(
-        endpoint,
-        access_key=os.environ.get("MINIO_ACCESS_KEY", "minio_admin"),
-        secret_key=os.environ.get("MINIO_SECRET_KEY", "minio_secure_password"),
-        secure=os.environ.get("MINIO_PUBLIC_SECURE", "false").lower() == "true",
-        region=os.environ.get("MINIO_REGION", "us-east-1"),
-    )
 
 
 @router.get("/{evidence_id}/share-url")
@@ -49,18 +37,13 @@ def create_share_url(
 
     disposition = "inline" if view_mode == "preview" else "attachment"
     filename = quote(evidence["file_name"] or "evidence.bin")
-    try:
-        url = _presign_client().presigned_get_object(
-            BUCKET_NAME,
-            evidence["minio_object_key"],
-            expires=timedelta(minutes=expiry_minutes),
-            response_headers={
-                "response-content-disposition": f'{disposition}; filename="{filename}"',
-                "response-content-type": evidence["mime_type"] or "application/octet-stream",
-            },
-        )
-    except S3Error as error:
-        raise HTTPException(status_code=502, detail=f"Unable to create secure share URL: {error.code}") from error
+    url = generate_presigned_url(
+        object_key=evidence["minio_object_key"],
+        expiry_minutes=expiry_minutes,
+        disposition=disposition,
+        filename=filename,
+        content_type=evidence["mime_type"] or "application/octet-stream",
+    )
 
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=expiry_minutes)
     return {

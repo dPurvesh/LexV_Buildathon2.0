@@ -3,6 +3,7 @@ import psycopg
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.services.secrets_service import load_aws_secrets
 from app.services.web3_service import blockchain_status
 from app.api.v1.evidence import router as evidence_router
 from app.api.v1.search import router as search_router
@@ -11,11 +12,20 @@ from app.api.v1.stats import router as stats_router
 from app.api.v1.forensics import router as forensics_router
 from app.api.v1.certificate import router as certificate_router
 
+load_aws_secrets()
+
 app = FastAPI(title="AI-Powered Legal & Evidence Management System")
+
+_raw_cors = os.environ.get("CORS_ORIGINS", "").strip()
+_cors_origins = (
+    [origin.strip() for origin in _raw_cors.split(",") if origin.strip()]
+    if _raw_cors
+    else ["http://localhost:3000", "http://localhost:3001", "http://127.0.0.1:3000", "http://127.0.0.1:3001", "*"]
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001", "http://127.0.0.1:3000", "http://127.0.0.1:3001", "*"],
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

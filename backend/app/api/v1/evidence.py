@@ -14,8 +14,13 @@ import psycopg
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from minio import Minio
-from minio.error import S3Error
+
+from app.services.storage_service import (
+    delete_object,
+    download_bytes,
+    publish_tamper_event,
+    upload_stream,
+)
 
 from app.services.web3_service import (
     Web3ServiceError,
@@ -50,16 +55,6 @@ class CustodyTransferRequest(BaseModel):
 
 def _database_url() -> str:
     return os.environ.get("DATABASE_URL", "")
-
-
-def _minio_client() -> Minio:
-    endpoint = os.environ.get("MINIO_ENDPOINT", "minio:9000")
-    return Minio(
-        endpoint,
-        access_key=os.environ.get("MINIO_ACCESS_KEY", "minio_admin"),
-        secret_key=os.environ.get("MINIO_SECRET_KEY", "minio_secure_password"),
-        secure=False,
-    )
 
 
 def _safe_object_name(file_name: str) -> str:
@@ -197,25 +192,22 @@ async def upload_evidence(
     object_key = _safe_object_name(file.filename or "evidence.bin")
     hashing_stream = HashingStream(file.file)
     try:
-        result = _minio_client().put_object(
-            BUCKET_NAME,
-            object_key,
-            hashing_stream,
-            length=-1,
-            part_size=10 * 1024 * 1024,
+        upload_stream(
+            object_key=object_key,
+            stream=hashing_stream,
             content_type=file.content_type or "application/octet-stream",
+            metadata={
+                "sha256": expected_hash,
+                "exif-warning": "false",
+                "case-number": case_number,
+            },
         )
-    except S3Error as error:
-        raise HTTPException(status_code=502, detail=f"MinIO upload failed: {error.code}") from error
     finally:
         await file.close()
 
     server_hash = hashing_stream.hasher.hexdigest()
     if server_hash != expected_hash:
-        try:
-            _minio_client().remove_object(BUCKET_NAME, object_key)
-        except S3Error:
-            pass
+        delete_object(object_key)
         raise HTTPException(status_code=400, detail="client_sha256 does not match the server-computed hash")
 
     def _to_chain_custodian(val: str) -> str:
@@ -402,6 +394,14 @@ async def upload_evidence(
         is_on_spot_capture=is_on_spot_capture,
         exif_data=initial_exif,
     )
+    if is_tampered:
+        publish_tamper_event(
+            case_number=case_number,
+            title=title,
+            sha256_hash=server_hash,
+            tamper_score=tamper_score,
+        )
+
     background_tasks.add_task(run_evidence_ai, evidence_id, object_key)
     return {
         "id": evidence_id,
@@ -442,12 +442,7 @@ def _lookup_evidence(sha256_hash: str) -> tuple[dict[str, Any] | None, list[dict
 
 def _download_evidence_bytes(object_key: str) -> bytes | None:
     try:
-        response = _minio_client().get_object(BUCKET_NAME, object_key)
-        try:
-            return response.read()
-        finally:
-            response.close()
-            response.release_conn()
+        return download_bytes(object_key)
     except Exception:
         return None
 
@@ -883,6 +878,16 @@ async def verify_evidence(request: Request) -> dict[str, Any]:
                     }
         except Exception:
             pass
+
+    if result.get("is_tampered"):
+        matched = result.get("matched_evidence") or {}
+        publish_tamper_event(
+            case_number=str(matched.get("case_number") or "UNKNOWN"),
+            title=str(matched.get("title") or filename or "Disputed Evidence"),
+            sha256_hash=str(result.get("sha256_hash") or ""),
+            tamper_score=float(result.get("tamper_score") or 0.0),
+            changed_pixels_ratio=float(result.get("changed_pixels_ratio") or 0.0),
+        )
 
     return result
 
