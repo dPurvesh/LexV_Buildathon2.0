@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link2, X, AlertTriangle, CheckCircle2, Zap } from 'lucide-react';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? 'https://lexvault-backend.onrender.com' : 'http://localhost:8000');
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://50xwcu4a0e.execute-api.ap-southeast-2.amazonaws.com";
 
 const PRESET_TRANSFEREES = [
   { label: 'State Forensics Lab', value: 'State Crime Lab - Cyber Unit' },
