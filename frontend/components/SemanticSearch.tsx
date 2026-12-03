@@ -22,20 +22,10 @@ type Share = {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://50xwcu4a0e.execute-api.ap-southeast-2.amazonaws.com";
 
-const DEFAULT_SUGGESTIONS = [
-  'traffic accident',
-  'armed robbery',
-  'nagpur highway',
-  'mumbai cctv',
-  'audio wiretap',
-  'crime scene clean up',
-  'CASE-2026-PDF1',
-];
-
 export default function SemanticSearch({ onSelect }: { onSelect: (result: SearchResult) => void }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
-  const [suggestedQueries, setSuggestedQueries] = useState<string[]>(DEFAULT_SUGGESTIONS);
+  const [suggestedQueries, setSuggestedQueries] = useState<string[]>([]);
   const [previews, setPreviews] = useState<Record<string, Share>>({});
   const [now, setNow] = useState(Date.now());
   const [zoom, setZoom] = useState<string | null>(null);
@@ -68,9 +58,6 @@ export default function SemanticSearch({ onSelect }: { onSelect: (result: Search
             ) {
               dynamicSet.add(item.title.toLowerCase());
             }
-          }
-          for (const s of DEFAULT_SUGGESTIONS) {
-            dynamicSet.add(s);
           }
           setSuggestedQueries(Array.from(dynamicSet).slice(0, 8));
         }
@@ -247,7 +234,7 @@ export default function SemanticSearch({ onSelect }: { onSelect: (result: Search
             className="search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search indexed vault: 'traffic', 'robbery', 'cctv', 'nagpur', 'audio wiretap', 'CASE-2026-PDF1'…"
+            placeholder="Search indexed vault by keyword, case docket, or visual concept…"
           />
           <kbd className="search-shortcut-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
             <Command size={11} />K
@@ -258,22 +245,24 @@ export default function SemanticSearch({ onSelect }: { onSelect: (result: Search
         </button>
       </form>
 
-      <div className="search-chips-row">
-        <span className="search-chips-label">Indexed Topics:</span>
-        <div className="search-chips-list">
-          {suggestedQueries.map((keyword) => (
-            <button
-              key={keyword}
-              type="button"
-              className="search-chip-btn"
-              onClick={() => handleQuickSearch(keyword)}
-              disabled={busy}
-            >
-              {keyword}
-            </button>
-          ))}
+      {suggestedQueries.length > 0 && (
+        <div className="search-chips-row">
+          <span className="search-chips-label">Indexed Topics:</span>
+          <div className="search-chips-list">
+            {suggestedQueries.map((keyword) => (
+              <button
+                key={keyword}
+                type="button"
+                className="search-chip-btn"
+                onClick={() => handleQuickSearch(keyword)}
+                disabled={busy}
+              >
+                {keyword}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div className="alert alert-error">
